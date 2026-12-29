@@ -1,0 +1,39 @@
+# Staged copy of docker-03:/home/blackhawk/blackhawkministries-wp (item 145, 2026-12-20).
+# Changes vs docker-03: images pinned by digest (same images as running there), port published on 0.0.0.0 for the tunnel replicas.
+name: blackhawkministries-wp
+services:
+  db:
+    image: mariadb:10.11@sha256:de61fed4a40d3842f3ee09944ba52792156cfd9adf489b2cc670fc6ded28df8d
+    restart: unless-stopped
+    command: --max-allowed-packet=64M
+    environment:
+      MARIADB_DATABASE: ${WORDPRESS_DB_NAME:-wp_fyi}
+      MARIADB_USER: ${WORDPRESS_DB_USER:-wp_fyi}
+      MARIADB_PASSWORD: ${WORDPRESS_DB_PASSWORD:?Set WORDPRESS_DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD in .env}
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  wordpress:
+    image: wordpress:apache@sha256:688df4f0b90990b3022bda0a64ab1e34699dcd0e94468dbcdad450da53ce963f
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "0.0.0.0:${WORDPRESS_PORT:-30012}:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME:-wp_fyi}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER:-wp_fyi}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD:?Set WORDPRESS_DB_PASSWORD in .env}
+      WORDPRESS_TABLE_PREFIX: ${WORDPRESS_TABLE_PREFIX:-wp_}
+    volumes:
+      - ./data/wordpress:/var/www/html
+      - ./config/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
+      - ./config/apache-hardening.conf:/etc/apache2/conf-enabled/zz-wordpress-hardening.conf:ro

@@ -1,0 +1,40 @@
+# STAGING copy of blackhawkministries-wp for plugin-update tests (security sweep 2026-12-28). Loopback only.
+# Remove with: docker compose down -v && sudo rm -rf /data/apps/wordpress-staging
+name: wordpress-staging
+services:
+  db:
+    image: mariadb:10.11@sha256:de61fed4a40d3842f3ee09944ba52792156cfd9adf489b2cc670fc6ded28df8d
+    command: --max-allowed-packet=64M
+    environment:
+      MARIADB_DATABASE: ${WORDPRESS_DB_NAME}
+      MARIADB_USER: ${WORDPRESS_DB_USER}
+      MARIADB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+    volumes: ["./mysql:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 10s
+      retries: 10
+  wordpress:
+    image: wordpress:apache@sha256:688df4f0b90990b3022bda0a64ab1e34699dcd0e94468dbcdad450da53ce963f
+    depends_on: {db: {condition: service_healthy}}
+    ports: ["127.0.0.1:30099:80"]
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+    volumes:
+      - ./wordpress:/var/www/html
+      - /data/apps/wordpress/data/wordpress/wp-content/uploads/2017:/var/www/html/wp-content/uploads/2017:ro
+      - /data/apps/wordpress/data/wordpress/wp-content/uploads/2018:/var/www/html/wp-content/uploads/2018:ro
+      - /data/apps/wordpress/data/wordpress/wp-content/uploads/2019:/var/www/html/wp-content/uploads/2019:ro
+      - /data/apps/wordpress/data/wordpress/wp-content/uploads/2020:/var/www/html/wp-content/uploads/2020:ro
+      - /data/apps/wordpress/data/wordpress/wp-content/uploads/2021:/var/www/html/wp-content/uploads/2021:ro
+      - /data/apps/wordpress/data/wordpress/wp-content/uploads/2022:/var/www/html/wp-content/uploads/2022:ro
+      - /data/apps/wordpress/data/wordpress/wp-content/uploads/2023:/var/www/html/wp-content/uploads/2023:ro
+      - /data/apps/wordpress/data/wordpress/wp-content/uploads/2024:/var/www/html/wp-content/uploads/2024:ro
+      - /data/apps/wordpress/data/wordpress/wp-content/uploads/2025:/var/www/html/wp-content/uploads/2025:ro
+      - /data/apps/wordpress/data/wordpress/wp-content/uploads/2026:/var/www/html/wp-content/uploads/2026:ro
+      - /data/apps/wordpress/config/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
+      - /data/apps/wordpress/config/apache-hardening.conf:/etc/apache2/conf-enabled/zz-wordpress-hardening.conf:ro
